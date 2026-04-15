@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="UTF-8">
+
+<title>The L🍀CK Search</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+background:linear-gradient(135deg,#020617,#0f172a);
+color:white;
+font-family:'Inter',sans-serif;
+display:flex;
+flex-direction:column;
+align-items:center;
+touch-action:none;
+}
+
+h1{
+margin-top:20px;
+font-size:28px;
+font-family:'Orbitron';
+text-shadow:0 0 15px #22c55e;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(10,1fr);
+gap:4px;
+width:92vw;
+max-width:420px;
+margin-top:20px;
+}
+
+.cell{
+aspect-ratio:1;
+display:flex;
+align-items:center;
+justify-content:center;
+background:#020617;
+color:#22c55e;
+font-weight:bold;
+border-radius:10px;
+font-size:18px;
+text-shadow:0 0 6px #22c55e;
+}
+
+.active{
+background:#22c55e;
+color:black;
+}
+
+.found{
+background:#3b82f6;
+color:white;
+}
+
+button{
+padding:10px;
+margin:10px;
+border:none;
+border-radius:10px;
+background:#2563eb;
+color:white;
+cursor:pointer;
+}
+
+#wordList{
+margin-top:20px;
+letter-spacing:2px;
+word-spacing:10px;
+text-align:center;
+max-width:90vw;
+}
+
+.word-found{
+color:#22c55e;
+text-shadow:0 0 10px #22c55e;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>The L🍀CK Search</h1>
+
+<button onclick="toggleMusic()">🎵 Music</button>
+<button onclick="restartGame()">🔄 Restart</button>
+
+<div id="grid" class="grid"></div>
+
+<h3>Words to find</h3>
+<div id="wordList"></div>
+
+<p id="result"></p>
+
+<audio id="music" loop>
+<source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+const size=10;
+const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+const allWords=[
+"EQUALITY","JUSTICE","FAIRNESS","PRIVILEGE",
+"POVERTY","WEALTH","SOCIETY","CLASS",
+"RIGHTS","ETHICS","POWER","STATUS",
+"RESPECT","FREEDOM","HUMAN"
+];
+
+let words=[];
+let grid=[];
+
+/* MUSIC */
+
+let musicPlaying=false;
+const music=document.getElementById("music");
+
+function toggleMusic(){
+
+if(!musicPlaying){
+music.play().catch(()=>alert("music.mp3 missing"));
+musicPlaying=true;
+}else{
+music.pause();
+musicPlaying=false;
+}
+
+}
+
+/* GRID */
+
+function filterWords(){
+let filtered=allWords.filter(w=>w.length<=size);
+words=filtered.sort(()=>0.5-Math.random()).slice(0,8);
+}
+
+function generateGrid(){
+
+grid=[];
+
+for(let i=0;i<size;i++){
+
+grid[i]=[];
+
+for(let j=0;j<size;j++){
+
+grid[i][j]="";
+
+}
+
+}
+
+}
+
+function randomLetter(){
+
+return alphabet[Math.floor(Math.random()*alphabet.length)];
+
+}
+
+function placeWord(word){
+
+const dirs=[
+{dx:1,dy:0},{dx:-1,dy:0},
+{dx:0,dy:1},{dx:0,dy:-1},
+{dx:1,dy:1},{dx:-1,dy:-1},
+{dx:1,dy:-1},{dx:-1,dy:1}
+];
+
+let placed=false;
+let attempts=0;
+
+while(!placed && attempts<200){
+
+attempts++;
+
+let dir=dirs[Math.floor(Math.random()*dirs.length)];
+
+let row=Math.floor(Math.random()*size);
+let col=Math.floor(Math.random()*size);
+
+let fits=true;
+
+for(let i=0;i<word.length;i++){
+
+let r=row+dir.dy*i;
+let c=col+dir.dx*i;
+
+if(r<0||r>=size||c<0||c>=size){fits=false;break;}
+
+if(grid[r][c]!=="" && grid[r][c]!==word[i]){fits=false;break;}
+
+}
+
+if(fits){
+
+for(let i=0;i<word.length;i++){
+
+let r=row+dir.dy*i;
+let c=col+dir.dx*i;
+
+grid[r][c]=word[i];
+
+}
+
+placed=true;
+
+}
+
+}
+
+}
+
+function fillEmpty(){
+
+for(let i=0;i<size;i++){
+
+for(let j=0;j<size;j++){
+
+if(grid[i][j]===""){grid[i][j]=randomLetter();}
+
+}
+
+}
+
+}
+
+/* SETUP */
+
+function setupGame(){
+
+generateGrid();
+filterWords();
+
+words.forEach(placeWord);
+
+fillEmpty();
+
+displayGrid();
+
+updateList();
+
+foundWords=[];
+selectedCells=[];
+current="";
+direction=null;
+
+}
+
+/* DISPLAY */
+
+function displayGrid(){
+
+const g=document.getElementById("grid");
+
+g.innerHTML="";
+
+for(let i=0;i<size;i++){
+
+for(let j=0;j<size;j++){
+
+let cell=document.createElement("div");
+
+cell.className="cell";
+
+cell.innerText=grid[i][j];
+
+cell.dataset.row=i;
+cell.dataset.col=j;
+
+cell.addEventListener("mousedown",start);
+cell.addEventListener("mouseover",move);
+
+cell.addEventListener("touchstart",touchStart,{passive:false});
+cell.addEventListener("touchmove",touchMove,{passive:false});
+cell.addEventListener("touchend",touchEnd,{passive:false});
+
+g.appendChild(cell);
+
+}
+
+}
+
+}
+
+/* GAME */
+
+let touching=false;
+let current="";
+let foundWords=[];
+let selectedCells=[];
+let direction=null;
+
+/* DESKTOP */
+
+function start(e){
+
+touching=true;
+
+selectedCells=[];
+current="";
+direction=null;
+
+add(e.target);
+
+}
+
+function move(e){
+
+if(!touching)return;
+
+const cell=e.target;
+
+processMove(cell);
+
+}
+
+document.addEventListener("mouseup",end);
+
+/* MOBILE */
+
+function touchStart(e){
+
+e.preventDefault();
+
+touching=true;
+
+selectedCells=[];
+current="";
+direction=null;
+
+add(e.target);
+
+}
+
+function touchMove(e){
+
+e.preventDefault();
+
+if(!touching)return;
+
+const touch=e.touches[0];
+
+const el=document.elementFromPoint(touch.clientX,touch.clientY);
+
+if(el && el.classList.contains("cell")){
+
+processMove(el);
+
+}
+
+}
+
+function touchEnd(e){
+
+e.preventDefault();
+
+end();
+
+}
+
+/* MOVE LOGIC */
+
+function processMove(cell){
+
+const last=selectedCells[selectedCells.length-1];
+
+if(cell!==last){
+
+let dx=Math.sign(cell.dataset.col-last.dataset.col);
+let dy=Math.sign(cell.dataset.row-last.dataset.row);
+
+if(direction===null && selectedCells.length===1){
+
+direction={dx,dy};
+
+}
+
+if(!direction || (dx===direction.dx && dy===direction.dy)){
+
+add(cell);
+
+}
+
+}
+
+}
+
+/* ADD CELL */
+
+function add(cell){
+
+if(!selectedCells.includes(cell) && !cell.classList.contains("found")){
+
+selectedCells.push(cell);
+
+cell.classList.add("active");
+
+current+=cell.innerText;
+
+}
+
+}
+
+/* END */
+
+function end(){
+
+touching=false;
+
+let reversed=current.split("").reverse().join("");
+
+if(words.includes(current)||words.includes(reversed)){
+
+let found=words.includes(current)?current:reversed;
+
+if(!foundWords.includes(found)){
+
+foundWords.push(found);
+
+selectedCells.forEach(c=>{
+
+c.classList.add("found");
+c.classList.remove("active");
+
+});
+
+updateList();
+
+}
+
+}
+
+selectedCells.forEach(c=>c.classList.remove("active"));
+
+selectedCells=[];
+
+current="";
+
+direction=null;
+
+if(foundWords.length===words.length){
+
+document.getElementById("result").innerText="🎉 GG!";
+
+}
+
+}
+
+/* WORD LIST */
+
+function updateList(){
+
+let html="";
+
+words.forEach(w=>{
+
+html+=foundWords.includes(w)
+
+? `<span class="word-found"><s>${w}</s></span> `
+
+: w+" ";
+
+});
+
+document.getElementById("wordList").innerHTML=html;
+
+}
+
+function restartGame(){
+
+setupGame();
+
+}
+
+window.onload=setupGame;
+
+</script>
+
+</body>
+</html>
